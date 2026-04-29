@@ -1,6 +1,7 @@
 package com.websockets.sistemasturnos.ticket;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -8,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.websockets.sistemasturnos.api.dto.BoardItemDTO;
 import com.websockets.sistemasturnos.api.dto.TicketResponseDTO;
 import com.websockets.sistemasturnos.person.Person;
 
@@ -44,6 +46,18 @@ public class TicketService {
         t = ticketRepository.save(t);
         // Hacer logica para enviar al websocket el ticket llamado
         return buildTicketResponseDTO(ticketRepository.save(t));
+    }
+
+    public TicketResponseDTO serve(Long id) {
+        Ticket t = ticketRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el ticket"));
+        t.setStatus(TicketStatus.SERVED);
+        t.setServedAt(Instant.now());
+        return buildTicketResponseDTO(t);
+    }
+
+    public List<BoardItemDTO> lastCalled(final int limit) {
+        return ticketRepository.findTop10ByStatusOrderByCalledAtDesc(TicketStatus.CALLED).stream().map(t -> new BoardItemDTO(t.getCode(),
+         t.getModuleNumber(), t.getPerson().getName() + " " + t.getPerson().getLastname())).toList();
     }
 
     private TicketResponseDTO buildTicketResponseDTO(Ticket ticket) {

@@ -40,7 +40,7 @@ public class Ticket {
     
     private Instant createdAt;
     private Instant calledAt;
-    private Instant serverAt;
+    private Instant servedAt;
     private Integer moduleNumber;
 
     @ManyToOne

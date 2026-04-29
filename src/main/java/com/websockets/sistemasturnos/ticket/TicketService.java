@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -22,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 public class TicketService {
     private final TicketRepository ticketRepository;
     private final AtomicInteger counter = new AtomicInteger(10);
+    private final SimpMessagingTemplate ws;
 
     public TicketResponseDTO create(final Person person) {
         char prefix = 'A';
@@ -32,7 +34,7 @@ public class TicketService {
                 return buildTicketResponseDTO(ticketRepository.save(t));
             } catch (DataIntegrityViolationException ex) {
                 // Si el código ya existe, intentamos con el siguiente número
-                
+
             }
         }
     }
@@ -45,7 +47,9 @@ public class TicketService {
         t.setModuleNumber(moduleNumber);
         t = ticketRepository.save(t);
         // Hacer logica para enviar al websocket el ticket llamado
-        return buildTicketResponseDTO(ticketRepository.save(t));
+        BoardItemDTO dto = new BoardItemDTO(t.getCode(), t.getModuleNumber(), t.getPerson().getName() + " " + t.getPerson().getLastname());
+        ws.convertAndSend("/topic/board", dto);
+        return buildTicketResponseDTO(t);
     }
 
     public TicketResponseDTO serve(Long id) {
